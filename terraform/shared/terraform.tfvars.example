@@ -1,0 +1,55 @@
+# shared 변수 입력 안내. 이 파일에는 값이 없고 입력할 값에 대한 설명만 있다.
+#   1) 이 파일을 terraform.tfvars 로 복사한다(terraform.tfvars 는 Git 에 올라가지 않는다).
+#   2) 아래 변수마다 `이름 = 값` 한 줄을 적는다. 값의 의미와 형식은 각 설명을 따른다.
+#   3) 값을 비운 채 plan 하면 Terraform 이 값을 묻는다(기본값이 없다).
+#   값의 종류: 문자열은 "...", 숫자는 그대로, 참/거짓은 true/false, 목록은 [...], 맵은 { 키 = 값 } 으로 적는다.
+
+# aws_region
+#   형식: string
+#   설명: 리전. 장비와 관리자가 모두 한국이므로 서울.
+
+# project_name
+#   형식: string
+#   설명: Project 태그 값과 ECR 저장소 이름의 접두어(ECR: <project_name>/backend).
+
+# monthly_budget_usd
+#   형식: number
+#   설명: 계정 월 예산(USD). 결정: 월 $20. Free plan 크레딧이 있어도 사용량 기준으로 경보를 받는다(크레딧 제외 집계).
+
+# budget_alert_percentages
+#   형식: list(number)
+#   설명: 경보를 보낼 예산 대비 실제 누적 비용의 비율(%). 결정: 50, 80, 100. 각 값마다 알림 1개.
+
+# budget_alert_emails
+#   형식: list(string)
+#   설명: 경보를 받을 이메일. 개인 정보라 기본값이 없고 terraform.tfvars(Git 제외)에만 적는다.
+#   >>> 사용자가 직접 정해야 하는 값: 월 예산 경보를 받을 이메일 주소 목록
+
+# ecr_repositories
+#   형식: list(string)
+#   설명: 만들 ECR 저장소 이름 목록. 이 목록에 더하면 저장소, 수명 주기 정책, 출력, CI 역할 권한이 같이 따라온다.
+#         backend / frontend / worker 는 현재 CI 가 만드는 이미지다. Stage 3c 의 ONNX 전용 Worker 이미지(worker-onnx)는
+#         Stage 6 에서 CI 빌드 여부를 정할 때 이 목록에 추가한다.
+
+# ecr_keep_images
+#   형식: number
+#   설명: 저장소마다 유지할 "태그 있는 이미지" 수. 넘으면 오래된 것부터 지운다.
+#         주의: dev 가 새 이미지를 10개 넘게 올리는 동안 prod 가 옛 이미지를 쓰고 있으면 그 이미지가 지워질 수 있다(승격 방식).
+#         Stage 6 에서 prod 에 배포한 이미지를 보호하는 방법(예: prod 용 태그 접두어 규칙)을 정한다.
+
+# zone_name
+#   형식: string
+#   설명: 위임받을 하위 도메인 영역 이름(예: pg.example.com). 결정: 도메인 전체가 아니라 이 하위 도메인만 가비아에서 위임한다.
+#         dev 는 dev.<zone_name>, prod 는 <zone_name> 자체를 서비스 주소로 쓴다. 실제 값은 terraform.tfvars 에만.
+
+# github_repository
+#   형식: string
+#   설명: 이미지를 빌드·푸시하는 앱 저장소(owner/repo). 신뢰 정책의 sub 조건에 들어가 다른 저장소의 워크플로는 이 역할을 쓸 수 없다. 기본값 없음(tfvars).
+
+# github_dev_branches
+#   형식: list(string)
+#   설명: dev 역할을 쓸 수 있는 브랜치(GitHub Environment 를 쓰지 않는 시기의 이미지 빌드용). 그 브랜치에 push 된 워크플로만 허용한다.
+
+# ecr_untagged_expire_days
+#   형식: number
+#   설명: 태그 없는(untagged) 이미지를 보관하는 일수. 지나면 수명 주기 정책이 삭제한다.

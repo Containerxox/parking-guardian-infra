@@ -1,0 +1,17 @@
+# bootstrap 변수 입력 안내. 이 파일에는 값이 없고 입력할 값에 대한 설명만 있다.
+#   1) 이 파일을 terraform.tfvars 로 복사한다(terraform.tfvars 는 Git 에 올라가지 않는다).
+#   2) 아래 변수마다 `이름 = 값` 한 줄을 적는다. 값의 의미와 형식은 각 설명을 따른다.
+#   3) 값을 비운 채 plan 하면 Terraform 이 값을 묻는다(기본값이 없다).
+#   값의 종류: 문자열은 "...", 숫자는 그대로, 참/거짓은 true/false, 목록은 [...], 맵은 { 키 = 값 } 으로 적는다.
+
+# aws_region
+#   형식: string
+#   설명: 리전. 장비와 관리자가 모두 한국이므로 서울.
+
+# project_name
+#   형식: string
+#   설명: 리소스 이름과 Project 태그의 접두어.
+
+# state_noncurrent_version_days
+#   형식: number
+#   설명: State 객체의 이전 버전을 보관하는 일수. 지나면 삭제해 버전 누적 비용을 막는다. 현재 버전은 영향 없음.
