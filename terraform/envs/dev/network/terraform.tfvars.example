@@ -1,0 +1,37 @@
+# dev/network 변수 입력 안내. 이 파일에는 값이 없고 입력할 값에 대한 설명만 있다.
+#   1) 이 파일을 terraform.tfvars 로 복사한다(terraform.tfvars 는 Git 에 올라가지 않는다).
+#   2) 아래 변수마다 `이름 = 값` 한 줄을 적는다. 값의 의미와 형식은 각 설명을 따른다.
+#   3) 값을 비운 채 plan 하면 Terraform 이 값을 묻는다(기본값이 없다).
+#   값의 종류: 문자열은 "...", 숫자는 그대로, 참/거짓은 true/false, 목록은 [...], 맵은 { 키 = 값 } 으로 적는다.
+
+# aws_region
+#   형식: string
+#   설명: 리전. 장비와 관리자가 모두 한국이므로 서울.
+
+# project_name
+#   형식: string
+#   설명: 프로젝트 이름. Project 태그와 State 버킷 이름(<project_name>-tfstate-<계정 ID>)에 쓴다. bootstrap 의 project_name 과 같아야 한다.
+
+# azs
+#   형식: list(string)
+#   설명: 사용할 가용 영역(AZ)의 끝 글자 목록. 서울은 a, c. 서브넷 대역은 이 순서(0, 1, ...)대로 vpc_cidr 안에서 자동으로 잘라 낸다.
+#         NAT Gateway 를 AZ 마다 두는 환경(prod)과 하나만 두는 환경(dev)이 모두 같은 AZ 목록을 쓴다.
+
+# vpc_cidr
+#   형식: string
+#   설명: VPC 의 사설 IP 범위. /16 = 65,536 개. 기본값이 없다: 환경마다 겹치지 않는 값을 직접 넣는다(dev 와 prod 는 서로 겹치지 않는 다른 대역을 쓴다).
+#         EKS 의 VPC CNI 는 Pod 하나마다 VPC IP 를 하나씩 쓰므로 넉넉하게 잡는다.
+#         /16 안에서 Private App /20 ×(AZ 수), Public /24 ×(AZ 수), DB /24 ×(AZ 수)를 자동으로 잘라 낸다(locals.tf).
+
+# alb_ingress_cidrs
+#   형식: list(string)
+#   설명: ALB 의 80·443 을 열어 주는 IPv4 CIDR 목록. **기본값이 없다 — 반드시 직접 지정해야 한다.**
+#         평소: 허용할 공인 IP 의 /32 를 terraform.tfvars(gitignore)에 적는다(예: IP 하나를 /32 로 표기).
+#         전체 공개가 정말 필요하면 ["0.0.0.0/0"] 를 명시해서 적는다(운영 공개 시점의 의도된 선택이어야 한다).
+#         주의: 제한하면 현장 장비(Raspberry Pi)도 그 IP 가 아니면 접속하지 못한다. 공인 IP 가 바뀌면 이 값을 고쳐 다시 apply 한다(README 의 복구 절차).
+#         규칙을 먼저 만들고(create_before_destroy) 옛 규칙을 지우므로 값을 바꿔도 접속이 끊기는 틈이 없다.
+#   >>> 사용자가 직접 정해야 하는 값: 접속을 허용할 공인 IP 뒤에 /32 를 붙인 목록(현장 장비의 공인 IP 포함 여부는 사용자가 판단)
+
+# app_ports
+#   형식: map(number)
+#   설명: ALB 가 Pod 로 보내는 컨테이너 포트. 키는 규칙 이름, 값은 포트. Backend Flask 5000, Frontend nginx(비특권 이미지) 8080.
