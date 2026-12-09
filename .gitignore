@@ -57,3 +57,9 @@ desktop.ini
 *.plan
 tfplan
 .terraform.tfstate.lock.info
+
+# Module folders are never initialised on their own in normal use; the lock files live in the root folders (envs/*, shared, bootstrap)
+terraform/modules/**/.terraform.lock.hcl
+plan.json
+*.plan.json
+
