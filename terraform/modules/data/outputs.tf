@@ -67,3 +67,9 @@ output "acm_certificate_arn" {
   value       = aws_acm_certificate_validation.app.certificate_arn
 }
 
+
+# --- ALB 이름 (Ingress 가 이 이름을 쓴다) ---
+output "alb_name" {
+  description = "ALB 이름. config 리포 Ingress 의 load-balancer-name 어노테이션과 dns-record 모듈의 ALB 조회 이름이 같아야 한다(= name_prefix)."
+  value       = var.name_prefix
+}

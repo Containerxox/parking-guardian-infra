@@ -67,3 +67,7 @@ output "judgement_dlq_arn" {
 output "alb_logs_bucket_name" {
   value = module.data.alb_logs_bucket_name
 }
+
+output "alb_name" {
+  value = module.data.alb_name
+}
