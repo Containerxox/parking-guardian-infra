@@ -6,7 +6,7 @@
 #   StorageClass(gp3) 자체는 Kubernetes 오브젝트라 config 리포(platform/)에 둔다. 여기는 드라이버와 IAM 만.
 #
 # 권한: 드라이버의 컨트롤러(kube-system/ebs-csi-controller-sa)가 EC2 API 로 볼륨을 만들고 노드에 붙인다. AWS 관리형 정책
-#   AmazonEBSCSIDriverPolicy 를 Pod Identity 로 준다(CloudWatch Add-on 과 같은 방식, 역할 ARN 어노테이션 없음).
+#   AmazonEBSCSIDriverPolicy 를 Pod Identity 로 준다(역할 ARN 어노테이션 없음).
 #   노드 역할에는 주지 않는다: 노드의 모든 Pod 가 볼륨을 만들 수 있게 되기 때문.
 #
 # 비용: 드라이버 자체는 무료. 볼륨은 gp3 GB 당 월 약 $0.08(10 GiB ≈ $0.8/월). 클러스터 destroy 때 PVC 의 reclaimPolicy Delete 로

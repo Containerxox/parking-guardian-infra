@@ -17,7 +17,7 @@ resource "aws_iam_policy" "alb_controller" {
   }
 }
 
-# < Pod Identity 역할 > 신뢰 주체 pods.eks.amazonaws.com (cluster 스택의 CloudWatch·backend 역할과 같은 모양).
+# < Pod Identity 역할 > 신뢰 주체 pods.eks.amazonaws.com (cluster 스택의 backend 역할과 같은 모양).
 data "aws_iam_policy_document" "pod_identity_trust" {
   statement {
     effect  = "Allow"

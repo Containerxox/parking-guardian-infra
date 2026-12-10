@@ -4,7 +4,7 @@
 #
 # 동작: Pod 의 AWS SDK(boto3, aws cli) → 노드의 Pod Identity Agent → "이 Pod 의 ServiceAccount 에 연결된 역할" 의 임시 자격 증명.
 #   연결(association) = (클러스터, Namespace, ServiceAccount 이름) ↔ IAM 역할. ServiceAccount 에 어노테이션이 필요 없고(IRSA 와 차이),
-#   역할 신뢰 정책에 클러스터별 OIDC 공급자도 필요 없다(addons.tf 의 pod_identity_trust 와 같은 신뢰 정책을 모든 Pod Identity 역할이 공유).
+#   역할 신뢰 정책에 클러스터별 OIDC 공급자도 필요 없다(이 파일 위쪽의 pod_identity_trust 와 같은 신뢰 정책을 모든 Pod Identity 역할이 공유).
 #
 # config 리포 쪽: Namespace parking-guardian, ServiceAccount backend (계약표). 이름이 다르면 자격 증명이 안 나와
 #   S3 호출이 "Unable to locate credentials" 로 실패한다.
@@ -16,6 +16,21 @@
 #   - 노드 IAM 역할(nodes.tf: ECR 읽기, CNI, SSM)은 IMDS(홉 제한 2)를 통해 같은 노드의 모든 Pod 가 닿을 수 있다.
 #   - 네트워크 수준에서는 같은 노드의 다른 Pod 도 노드 SG 로 RDS 5432 에 닿을 수 있다. 다만 DB 자격 증명(Secret)을 받지 못한다.
 # ---------------------------------------------------------------------------
+
+# Pod Identity 역할의 공용 신뢰 정책: 주체는 pods.eks.amazonaws.com, 동작은 AssumeRole + TagSession(둘 다 필요).
+# 이 스택의 Pod Identity 역할(backend, worker, relay, KEDA, EBS CSI)이 모두 이 정책을 쓴다.
+data "aws_iam_policy_document" "pod_identity_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+  }
+}
+
 data "aws_iam_policy_document" "backend" {
   # 사진 저장·조회. HeadObject 는 GetObject 권한으로 허용된다(별도 action 없음).
   statement {

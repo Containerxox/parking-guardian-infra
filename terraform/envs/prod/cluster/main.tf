@@ -59,7 +59,6 @@ module "cluster" {
   node_desired_size           = var.node_desired_size
   node_min_size               = var.node_min_size
   node_max_size               = var.node_max_size
-  log_retention_days          = var.log_retention_days
   photos_bucket_arn           = data.terraform_remote_state.data.outputs.photos_bucket_arn
   models_bucket_arn           = data.terraform_remote_state.data.outputs.models_bucket_arn
   judgement_queue_arn         = data.terraform_remote_state.data.outputs.judgement_queue_arn
@@ -68,6 +67,4 @@ module "cluster" {
   node_ami_type               = var.node_ami_type
   node_capacity_type          = var.node_capacity_type
   node_max_unavailable        = var.node_max_unavailable
-  cloudwatch_addon_version    = var.cloudwatch_addon_version
-  cloudwatch_agent_resources  = var.cloudwatch_agent_resources
 }

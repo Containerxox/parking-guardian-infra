@@ -35,7 +35,7 @@ OLD_TOKEN_SHA256 = {
 }
 
 # 쓰지 않기로 한 방식의 이름. 코드·문서·예제 어디에도 남아 있으면 안 된다(이 파일 자신은 제외).
-RETIRED_TOKENS = ["pg-terraform", "pg-shared", "mfa_serial", "export-credentials", "admin_role_names", "iam-examples", "role_session_name"]
+RETIRED_TOKENS = ["amazon-cloudwatch-observability", "cloudwatch_agent", "container_insights", "cloudwatch_addon_version", "pg-terraform", "pg-shared", "mfa_serial", "export-credentials", "admin_role_names", "iam-examples", "role_session_name"]
 
 problems: list[str] = []
 

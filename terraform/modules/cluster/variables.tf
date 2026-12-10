@@ -133,14 +133,6 @@ variable "node_max_size" {
 }
 
 # ---------------------------------------------------------------------------
-# 관리형 Add-on / CloudWatch (architecture.md 4.10)
-# ---------------------------------------------------------------------------
-variable "log_retention_days" {
-  description = "Container Insights 로그 그룹(application, dataplane, host, performance)의 보관 일수. 설계 7일."
-  type        = number
-}
-
-# ---------------------------------------------------------------------------
 # data 스택에서 받는 값 (architecture.md 6.4 표: cluster ← data). backend Pod Identity 정책의 리소스 ARN.
 #   terraform -chdir=../data output -raw photos_bucket_arn
 #   terraform -chdir=../data output -raw models_bucket_arn
@@ -203,17 +195,4 @@ variable "node_max_unavailable" {
     condition     = var.node_max_unavailable >= 1
     error_message = "node_max_unavailable 은 1 이상."
   }
-}
-
-variable "cloudwatch_addon_version" {
-  description = "CloudWatch Observability 애드온 버전(EKS 애드온 버전 문자열). 고정해 두면 기본값 변화로 설정이 덮이지 않는다."
-  type        = string
-}
-
-variable "cloudwatch_agent_resources" {
-  description = "CloudWatch 에이전트 Pod 의 CPU·메모리 요청(requests)과 상한(limits). 노드 용량 대비 에이전트가 차지하는 몫을 정한다."
-  type = object({
-    requests = object({ cpu = string, memory = string })
-    limits   = object({ cpu = string, memory = string })
-  })
 }

@@ -57,10 +57,6 @@
 #   형식: number
 #   설명: 최대 노드 수. 측정 때 3대째를 '새 노드(이미지 캐시 없음)' 로 쓴다.
 
-# log_retention_days
-#   형식: number
-#   설명: Container Insights 로그 그룹(application, dataplane, host, performance)의 보관 일수. 설계 7일.
-
 # eks_service_ipv4_cidr
 #   형식: string
 #   설명: 쿠버네티스 Service(ClusterIP)가 쓰는 가상 IP 대역. VPC 대역과 겹치면 안 되고, 클러스터를 만든 뒤에는 바꿀 수 없다.
@@ -76,14 +72,6 @@
 # node_max_unavailable
 #   형식: number
 #   설명: 노드 그룹을 업데이트할 때 동시에 교체할 수 있는 노드 수.
-
-# cloudwatch_addon_version
-#   형식: string
-#   설명: CloudWatch Observability 애드온 버전(EKS 애드온 버전 문자열). 고정해 두면 기본값 변화로 설정이 덮이지 않는다.
-
-# cloudwatch_agent_resources
-#   형식: object({ requests = object({ cpu = string, memory = string }) limits = object({ cpu = string, memory = string }) })
-#   설명: CloudWatch 에이전트 Pod 의 CPU·메모리 요청(requests)과 상한(limits). 노드 용량 대비 에이전트가 차지하는 몫을 정한다.
 
 # admin_user_names
 #   형식: list(string)

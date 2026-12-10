@@ -67,11 +67,6 @@ variable "node_max_size" {
   type        = number
 }
 
-variable "log_retention_days" {
-  description = "Container Insights 로그 그룹(application, dataplane, host, performance)의 보관 일수. 설계 7일."
-  type        = number
-}
-
 variable "eks_service_ipv4_cidr" {
   description = "쿠버네티스 Service(ClusterIP)가 쓰는 가상 IP 대역. VPC 대역과 겹치면 안 되고, 클러스터를 만든 뒤에는 바꿀 수 없다."
   type        = string
@@ -90,19 +85,6 @@ variable "node_capacity_type" {
 variable "node_max_unavailable" {
   description = "노드 그룹을 업데이트할 때 동시에 교체할 수 있는 노드 수."
   type        = number
-}
-
-variable "cloudwatch_addon_version" {
-  description = "CloudWatch Observability 애드온 버전(EKS 애드온 버전 문자열). 고정해 두면 기본값 변화로 설정이 덮이지 않는다."
-  type        = string
-}
-
-variable "cloudwatch_agent_resources" {
-  description = "CloudWatch 에이전트 Pod 의 CPU·메모리 요청(requests)과 상한(limits). 노드 용량 대비 에이전트가 차지하는 몫을 정한다."
-  type = object({
-    requests = object({ cpu = string, memory = string })
-    limits   = object({ cpu = string, memory = string })
-  })
 }
 
 variable "admin_user_names" {
