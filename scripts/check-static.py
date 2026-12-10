@@ -35,7 +35,7 @@ OLD_TOKEN_SHA256 = {
 }
 
 # 쓰지 않기로 한 방식의 이름. 코드·문서·예제 어디에도 남아 있으면 안 된다(이 파일 자신은 제외).
-RETIRED_TOKENS = ["amazon-cloudwatch-observability", "cloudwatch_agent", "container_insights", "cloudwatch_addon_version", "pg-terraform", "pg-shared", "mfa_serial", "export-credentials", "admin_role_names", "iam-examples", "role_session_name"]
+RETIRED_TOKENS = ["github_dev_branches", "job_workflow_ref", "amazon-cloudwatch-observability", "cloudwatch_agent", "container_insights", "cloudwatch_addon_version", "pg-terraform", "pg-shared", "mfa_serial", "export-credentials", "admin_role_names", "iam-examples", "role_session_name"]
 
 problems: list[str] = []
 
@@ -171,7 +171,7 @@ def check_no_defaults(files: list[str]) -> None:
 # 값 자체가 식별·접속 정보라 어느 추적 파일에도 있으면 안 되는 변수들
 SENSITIVE_VARS = ("alb_ingress_cidrs", "eks_public_access_cidrs", "budget_alert_emails", "admin_user_names", "zone_name")
 # 공개돼도 되는 값(리전, 프로젝트 이름, 공개 저장소 주소)은 검사에서 뺀다
-PUBLIC_VARS = ("aws_region", "project_name", "github_repository")
+PUBLIC_VARS = ("aws_region", "project_name", "github_repository", "github_repository_id", "github_dev_branch", "github_prod_branch")
 
 
 def tfvars_values() -> tuple[set[str], set[str]]:
@@ -217,6 +217,27 @@ def check_real_values_not_leaked(files: list[str]) -> None:
                     fail(f, None, "로컬 terraform.tfvars 의 인프라 설정값이 설명 문서·시험·예제에 들어 있다(값은 가리고 파일 이름만 보고한다)")
 
 
+def check_github_oidc(files: list[str]) -> None:
+    """GitHub OIDC 신뢰 정책: aud, sub, ref, repository_id 가 모두 있어야 하고(AND), 브랜치를 sub 에 섞거나 develop 을 직접 적지 않는다."""
+    f = "terraform/shared/github_oidc.tf"
+    if f not in files:
+        fail(f, None, "GitHub OIDC 정의 파일이 없다")
+        return
+    code = "\n".join(comment_free(x) for x in read(f).splitlines())
+    for key in ("aud", "sub", "ref", "repository_id"):
+        if f"token.actions.githubusercontent.com:{key}" not in code:
+            fail(f, None, f"신뢰 정책에 {key} 조건이 없다")
+    if re.search(r'variable\s*=\s*"token[.]actions[.]githubusercontent[.]com:ref"\s*\n\s*values', code) is None:
+        fail(f, None, "ref 조건이 없거나 형식이 다르다")
+    if re.search(r':ref:refs/heads', code):
+        fail(f, None, "sub 에 브랜치(ref:refs/heads/…)를 넣지 않는다. 브랜치는 ref 조건으로 AND 한다")
+    if re.search(r'refs/heads/(develop|main|dev)\b', code):
+        fail(f, None, "브랜치 이름을 코드에 적지 않는다(변수 github_dev_branch / github_prod_branch)")
+    ref_block = re.search(r'condition\s*\{[^}]*:ref"[^}]*\}', code)
+    if ref_block and "StringEquals" not in ref_block.group(0):
+        fail(f, None, "ref 조건은 StringEquals 여야 한다(와일드카드 금지)")
+
+
 def main() -> int:
     files = tracked_files()
     check_forbidden_files(files)
@@ -228,6 +249,7 @@ def main() -> int:
     check_modules(files)
     check_examples(files)
     check_no_defaults(files)
+    check_github_oidc(files)
     check_real_values_not_leaked(files)
     if problems:
         print(f"위반 {len(problems)}건")

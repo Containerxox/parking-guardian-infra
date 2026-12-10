@@ -169,7 +169,7 @@ aws sts get-caller-identity     # Account 가 이 프로젝트의 새 계정이�
 | 환경 폴더의 State key(`dev/network/…`), `local.env`, `name_prefix` | 환경 분리. 변수가 되면 tfvars 오타 하나로 dev 폴더가 prod State 를 읽거나 쓴다 |
 | 모듈 사이 참조(서브넷 ID, 보안그룹, ARN 등) | 값이 아니라 연결이다. `terraform_remote_state`·모듈 출력으로 자동 전달한다 |
 | Pod Identity 연결 이름(네임스페이스, ServiceAccount 이름) | Config 저장소 매니페스트와 맞춰야 하는 약속이다. 한쪽만 바꾸면 Pod 가 AWS 권한을 못 받는다(`modules/cluster/contracts.tf`) |
-| ECR 태그 변경 불가, prod 역할의 GitHub Environment 조건, 암호화·공개 차단, IAM 최소 권한 | 보안 규칙. 변수가 되면 설정 실수로 약해질 수 있다 |
+| ECR 태그 변경 불가, GitHub OIDC 의 Environment·ref·저장소 ID AND 조건, 암호화·공개 차단, IAM 최소 권한 | 보안 규칙. 변수가 되면 설정 실수로 약해질 수 있다 |
 | prod 설계 규칙(AZ 별 NAT, RDS Multi-AZ, 삭제 보호) | 값은 tfvars 에 있지만 `envs/prod/*/guards.tf` 가 어긋나면 plan 을 중단시킨다 |
 | 리소스 구조(서브넷 분할 규칙, 규칙 개수, 정책 구문) | 값이 아니라 설계다. 바꾸려면 코드 리뷰를 거친다 |
 
@@ -177,6 +177,32 @@ aws sts get-caller-identity     # Account 가 이 프로젝트의 새 계정이�
 - **자동으로 전달되는 값**: State 버킷 이름(`<project_name>-tfstate-<계정 ID>` 를 실행 신원에서 계산), 앞 단계의 출력(서브넷, 보안그룹, 버킷·큐 ARN, 비밀 ARN, 클러스터 이름, Zone ID, 서비스 주소)은 `terraform_remote_state` 로 읽어 옵니다.
 - **클러스터 관리자(`admin_user_names`)**: 비워 두면 **지금 Terraform 을 실행하는 IAM 사용자**(`aws sts get-caller-identity` 의 `user/<이름>`)가 자동으로 관리자가 됩니다(계정 ID 는 자동, 사용자 경로는 뺌). 다른 IAM 사용자도 넣으려면 이름(ARN 아님)을 적습니다. 루트 계정으로 실행하면 자동 선택이 안 되고 관리자 목록이 비어 plan 이 중단되므로 이름을 직접 적습니다.
 - State 저장 설정은 `terraform/backend.hcl`(Git 제외)에 있고, bootstrap 직후 `terraform output -raw backend_hcl` 로 만들거나 `python scripts/make-backend-hcl.py --account-id <12자리> --project-name <프로젝트 이름> --region <리전>` 로 만듭니다. 각 폴더의 State 경로(key)는 `versions.tf` 에 고정되어 있습니다.
+
+## GitHub Actions OIDC 신뢰 정책과 GitHub 설정
+
+`shared` 의 CI 역할 2개는 장기 Access Key 없이 GitHub 의 일회용 토큰(OIDC)으로 임시 자격 증명을 받습니다. 신뢰 정책은 **아래 4개 조건을 모두 만족해야(AND)** 통과합니다.
+
+| 조건 키 | dev 역할 | prod 역할 | 역할 |
+|---|---|---|---|
+| `aud` | `sts.amazonaws.com` | 같음 | 토큰의 대상이 AWS STS 인가 |
+| `sub` | `…:environment:dev` | `…:environment:prod` | 어느 저장소의 어느 GitHub Environment 인가(구·신 형식 모두) |
+| `ref` | `refs/heads/<dev 브랜치>` | `refs/heads/<prod 브랜치>` | 어느 브랜치에서 시작됐는가. Environment 를 쓰는 작업의 `sub` 에는 브랜치가 없어서 별도 조건으로 막는다 |
+| `repository_id` | 저장소 숫자 ID | 같음 | 저장소 이름이 바뀌어도 변하지 않는 식별자 |
+
+- 브랜치 이름은 `shared/terraform.tfvars` 의 `github_dev_branch`, `github_prod_branch`, 저장소 ID 는 `github_repository_id` 입니다(예제 파일에 설명).
+- **Push 이벤트 제한은 IAM 이 아니라 워크플로**가 합니다. 앱 저장소 `.github/workflows/build-push.yml` 의 `on:` 이 `push`(develop)만 받고, `workflow_dispatch` 는 없습니다. IAM 조건 키 목록에서 이벤트 이름(`event_name`)은 확인되지 않아 쓰지 않습니다.
+- 워크플로 파일 경로를 고정하는 조건과 `sub` 형식 커스터마이징은 쓰지 않기로 했습니다.
+- main 에서 도는 이미지 빌드는 아직 없습니다. main 은 "dev 에서 검증된 같은 이미지를 prod 로 승격"하는 워크플로가 맡고, 그 구현(커밋 SHA 와 이미지 Digest 관리 포함)은 Stage 6 입니다. prod 역할은 ECR 읽기 전용입니다.
+- AWS 문서가 이 조건 키들을 지원한다고 적어 두었지만(`aud`, `sub`, `ref`, `repository_id`, `environment` 등), 실제 토큰이 통과하는지는 dev 역할 apply 후 **실제 push 한 번으로 확인**합니다(조건 키를 잘못 쓰면 오류 없이 항상 거부될 수 있습니다).
+
+**GitHub 에서 직접 설정할 것** (저장소 Settings 화면. Terraform 이나 이 저장소의 스크립트가 하지 않습니다)
+
+1. **Environments → New environment**: `dev`, `prod` 두 개를 만듭니다(이름은 소문자 그대로. 신뢰 정책의 `environment:dev|prod` 와 같아야 합니다).
+2. **배포 브랜치 제한**: 각 Environment 설정의 *Deployment branches and tags* 에서 *Selected branches and tags* 를 고르고 `dev` Environment 는 `develop`, `prod` Environment 는 `main` 만 추가합니다. 다른 브랜치의 작업은 그 Environment 를 쓰는 잡이 시작되지 않습니다(IAM 과 별도로 한 번 더 막는 장치).
+3. **Environment variable**: 각 Environment 의 *Environment variables* 에 `AWS_ROLE_ARN` 을 넣습니다. dev 에는 `shared` 출력의 dev 역할 ARN 을, prod 에는 prod 역할 ARN 을 넣습니다(역할 ARN 은 `shared` apply 후에 생깁니다). 예전의 *Repository variable* `AWS_ROLE_ARN` 이 있으면 지웁니다(Environment 변수가 가려지지만 혼동을 막기 위해).
+4. **브랜치 보호**(권장): `develop`, `main` 에 force push 금지와 삭제 금지를 켭니다. 워크플로 파일을 고쳐 푸시하는 것이 곧 `on:` 제한을 푸는 길이기 때문입니다. 개인 프로젝트라 필수 리뷰까지 요구할지는 선택입니다.
+5. **prod Environment 보호 규칙**(선택): *Required reviewers* 를 켜면 prod 역할을 쓰는 잡이 승인을 받아야 시작합니다(Stage 6 승격 워크플로에서 유용).
+6. 앱 저장소의 Secret `CONFIG_REPO_TOKEN`(Config 저장소 쓰기용 PAT)은 이 변경과 무관하며 그대로 둡니다.
 
 ## 자격 증명과 보안 영향
 

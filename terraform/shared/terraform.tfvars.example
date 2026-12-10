@@ -46,9 +46,19 @@
 #   형식: string
 #   설명: 이미지를 빌드·푸시하는 앱 저장소(owner/repo). 신뢰 정책의 sub 조건에 들어가 다른 저장소의 워크플로는 이 역할을 쓸 수 없다. 기본값 없음(tfvars).
 
-# github_dev_branches
-#   형식: list(string)
-#   설명: dev 역할을 쓸 수 있는 브랜치(GitHub Environment 를 쓰지 않는 시기의 이미지 빌드용). 그 브랜치에 push 된 워크플로만 허용한다.
+# github_repository_id
+#   형식: string
+#   설명: 앱 저장소의 숫자 ID. 이름은 바뀔 수 있지만 ID 는 불변이라 신뢰 정책의 저장소 조건에 쓴다.
+#         공개 저장소는 GitHub API(저장소 정보의 id 값)로 확인한다. 비공개 저장소는 저장소 정보 조회 권한이 있는 방법으로 확인한다.
+#   >>> 사용자가 직접 확인해서 적어야 하는 값
+
+# github_dev_branch
+#   형식: string
+#   설명: dev 역할(ECR 푸시)을 쓸 수 있는 브랜치 이름(refs/heads/ 없이). Environment dev 이고 이 브랜치인 작업만 허용한다.
+
+# github_prod_branch
+#   형식: string
+#   설명: prod 역할(ECR 읽기 전용)을 쓸 수 있는 브랜치 이름. Environment prod 이고 이 브랜치인 작업만 허용한다. dev 와 달라야 한다.
 
 # ecr_untagged_expire_days
 #   형식: number

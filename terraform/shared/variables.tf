@@ -78,9 +78,39 @@ variable "github_repository" {
   }
 }
 
-variable "github_dev_branches" {
-  description = "dev 역할을 쓸 수 있는 브랜치(GitHub Environment 를 쓰지 않는 시기의 이미지 빌드용). 그 브랜치에 push 된 워크플로만 허용한다."
-  type        = list(string)
+variable "github_repository_id" {
+  description = "앱 저장소의 숫자 ID(저장소 설정이 아니라 GitHub API 의 id 값. 공개 저장소면 https://api.github.com/repos/<owner>/<repo> 의 첫 id). 이름은 바뀔 수 있지만 ID 는 불변이라 신뢰 정책의 저장소 조건에 쓴다."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "github_repository_id 는 숫자 문자열이어야 한다."
+  }
+}
+
+variable "github_dev_branch" {
+  description = "dev 역할(ECR 푸시)을 쓸 수 있는 브랜치. GitHub Environment dev 이고(AND) 이 브랜치에서 시작된 작업만 허용한다. 브랜치 이름만 적는다(refs/heads/ 없이)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._/-]+$", var.github_dev_branch)) && !startswith(var.github_dev_branch, "refs/")
+    error_message = "github_dev_branch 는 브랜치 이름만 적는다(refs/heads/ 를 붙이지 않는다)."
+  }
+}
+
+variable "github_prod_branch" {
+  description = "prod 역할(ECR 읽기 전용)을 쓸 수 있는 브랜치. GitHub Environment prod 이고(AND) 이 브랜치에서 시작된 작업만 허용한다. 브랜치 이름만 적는다. dev 와 달라야 한다."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._/-]+$", var.github_prod_branch)) && !startswith(var.github_prod_branch, "refs/")
+    error_message = "github_prod_branch 는 브랜치 이름만 적는다(refs/heads/ 를 붙이지 않는다)."
+  }
+
+  validation {
+    condition     = var.github_prod_branch != var.github_dev_branch
+    error_message = "dev 와 prod 브랜치는 서로 달라야 한다(같으면 환경 분리가 의미 없다)."
+  }
 }
 
 variable "ecr_untagged_expire_days" {

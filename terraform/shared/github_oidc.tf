@@ -6,8 +6,15 @@
 #
 # OIDC Provider 는 계정당 하나만 만들 수 있다 → shared 에 둔다. (구 계정의 Provider 와 무관하다. 새 계정에 새로 만든다.)
 # 역할은 둘로 나눈다(GitHub 작업이 어느 환경에서 도는가에 따라 권한이 다르다):
-#   dev  : ECR 에 이미지를 올린다(push). 신뢰: GitHub Environment "dev" 또는 develop 브랜치.
-#   prod : ECR 에서 읽기만 한다(dev 에서 검증된 같은 이미지를 쓰므로 올릴 필요가 없다). 신뢰: GitHub Environment "prod" 만.
+#   dev  : ECR 에 이미지를 올린다(push). 신뢰: GitHub Environment "dev" 이고(AND) dev 브랜치인 작업만.
+#   prod : ECR 에서 읽기만 한다(dev 에서 검증된 같은 이미지를 쓰므로 올릴 필요가 없다). 신뢰: Environment "prod" 이고(AND) prod 브랜치인 작업만.
+# 신뢰 조건 4개는 모두 만족해야 한다(IAM 은 서로 다른 조건 키를 AND 로 평가한다):
+#   aud            토큰의 대상이 AWS STS 인가
+#   sub            어느 저장소의 어느 Environment 인가(Environment 를 쓰는 작업의 sub 에는 브랜치가 들어가지 않는다)
+#   ref            어느 브랜치(git ref)에서 시작된 작업인가: sub 가 담지 못하는 브랜치를 별도 조건으로 막는다
+#   repository_id  저장소의 숫자 ID. 이름과 달리 저장소 이름을 바꾸거나 같은 이름을 다시 만들어도 바뀌지 않는다
+# push 이벤트로 제한하는 것은 IAM 이 아니라 GitHub Actions 워크플로의 on: 설정이 맡는다(IAM 조건 키로 이벤트 이름은 쓰지 않는다).
+# 어느 Environment 가 어느 브랜치에서만 열리는지는 GitHub 의 Environment "Deployment branches" 설정으로도 한 번 더 막는다(README).
 # 실제로 워크플로가 어떤 역할을 어떻게 쓰는지는 Stage 6 에서 확정한다. 여기서는 역할과 신뢰 조건의 틀을 만든다.
 # ---------------------------------------------------------------------------
 resource "aws_iam_openid_connect_provider" "github" {
@@ -27,27 +34,26 @@ locals {
   github_owner = split("/", var.github_repository)[0]
   github_repo  = split("/", var.github_repository)[1]
 
-  # GitHub 가 토큰에 넣는 "sub"(요청한 곳) 문자열의 두 가지 형식을 모두 허용한다.
-  #   기본:  repo:<owner>/<repo>:environment:<이름>   또는   repo:<owner>/<repo>:ref:refs/heads/<브랜치>
-  #   신형식: repo:<owner>@<id>/<repo>@<id>:...  (소유자·저장소 ID 가 붙는 형식. ID 는 모르므로 * 로 둔다)
-  # 실제 토큰이 어느 형식으로 오는지는 Stage 6 에서 한 번 확인한다.
-  dev_subjects = flatten([
-    ["repo:${var.github_repository}:environment:dev", "repo:${local.github_owner}@*/${local.github_repo}@*:environment:dev"],
-    [for b in var.github_dev_branches : "repo:${var.github_repository}:ref:refs/heads/${b}"],
-    [for b in var.github_dev_branches : "repo:${local.github_owner}@*/${local.github_repo}@*:ref:refs/heads/${b}"],
-  ])
+  # 역할(환경)마다 허용할 브랜치. 환경 이름(dev, prod)은 코드에 고정이고 브랜치 이름만 변수다.
+  github_branches = {
+    dev  = var.github_dev_branch
+    prod = var.github_prod_branch
+  }
 
-  prod_subjects = [
-    "repo:${var.github_repository}:environment:prod",
-    "repo:${local.github_owner}@*/${local.github_repo}@*:environment:prod",
-  ]
+  # GitHub 가 토큰에 넣는 "sub" 문자열의 두 가지 형식을 모두 허용한다(Environment 를 쓰는 작업의 sub).
+  #   기본:   repo:<owner>/<repo>:environment:<이름>
+  #   신형식: repo:<owner>@<owner ID>/<repo>@<repo ID>:environment:<이름>  (2026-07-15 이후 만든 저장소 등. ID 는 와일드카드로 둔다)
+  # 어느 형식이든 아래 repository_id 조건이 저장소를 정확히 묶으므로 와일드카드가 다른 저장소를 허용하지 않는다.
+  github_subjects = {
+    for env in ["dev", "prod"] : env => [
+      "repo:${var.github_repository}:environment:${env}",
+      "repo:${local.github_owner}@*/${local.github_repo}@*:environment:${env}",
+    ]
+  }
 }
 
 data "aws_iam_policy_document" "github_trust" {
-  for_each = {
-    dev  = local.dev_subjects
-    prod = local.prod_subjects
-  }
+  for_each = local.github_subjects
 
   statement {
     sid     = "GitHubOIDC"
@@ -65,10 +71,25 @@ data "aws_iam_policy_document" "github_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # Environment: "이 역할은 이 Environment 의 작업에만" (StringLike: 두 가지 sub 형식을 허용하기 위해)
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       values   = each.value
+    }
+
+    # 브랜치: Environment 와 AND. StringEquals 라 refs/heads/<브랜치> 와 정확히 같을 때만(태그, 다른 브랜치, PR 은 거부)
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:ref"
+      values   = ["refs/heads/${local.github_branches[each.key]}"]
+    }
+
+    # 저장소: 이름이 아니라 불변 숫자 ID 로 묶는다
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_id"
+      values   = [var.github_repository_id]
     }
   }
 }
