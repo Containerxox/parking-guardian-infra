@@ -9,7 +9,7 @@
 locals {
   app_namespace           = "parking-guardian" # 앱 네임스페이스(Config: namespace.yaml)
   backend_service_account = "backend"          # API (Config: serviceaccount-backend.yaml)
-  worker_service_account  = "worker"           # 판정 Worker
+  worker_service_account  = "inference-worker" # 판정 Worker
   relay_service_account   = "relay"            # Outbox Relay
   keda_namespace          = "keda"             # KEDA 설치 네임스페이스
   keda_service_account    = "keda-operator"    # KEDA operator

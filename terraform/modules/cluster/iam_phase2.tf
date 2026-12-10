@@ -20,8 +20,8 @@ locals {
   s3_violations_objects = "${var.photos_bucket_arn}/violations/*"
 }
 
-# --- worker ---------------------------------------------------------------
-data "aws_iam_policy_document" "worker" {
+# --- inference-worker ---------------------------------------------------------------
+data "aws_iam_policy_document" "inference_worker" {
   statement {
     sid    = "JudgementQueueConsume"
     effect = "Allow"
@@ -77,30 +77,30 @@ data "aws_iam_policy_document" "worker" {
   }
 }
 
-resource "aws_iam_role" "worker" {
-  name               = "${var.name_prefix}-worker"
-  description        = "Pod Identity role for worker (SA ${local.app_namespace}/${local.worker_service_account}): consume judgement queue, read inbox, write evidence, read models"
+resource "aws_iam_role" "inference_worker" {
+  name               = "${var.name_prefix}-inference-worker"
+  description        = "Pod Identity role for inference-worker (SA ${local.app_namespace}/${local.worker_service_account}): consume judgement queue, read inbox, write evidence, read models"
   assume_role_policy = data.aws_iam_policy_document.pod_identity_trust.json
 
   tags = {
-    Name = "${var.name_prefix}-worker"
+    Name = "${var.name_prefix}-inference-worker"
   }
 }
 
-resource "aws_iam_role_policy" "worker" {
-  name   = "judgement-worker"
-  role   = aws_iam_role.worker.name
-  policy = data.aws_iam_policy_document.worker.json
+resource "aws_iam_role_policy" "inference_worker" {
+  name   = "judgement-inference-worker"
+  role   = aws_iam_role.inference_worker.name
+  policy = data.aws_iam_policy_document.inference_worker.json
 }
 
-resource "aws_eks_pod_identity_association" "worker" {
+resource "aws_eks_pod_identity_association" "inference_worker" {
   cluster_name    = aws_eks_cluster.this.name
   namespace       = local.app_namespace
   service_account = local.worker_service_account
-  role_arn        = aws_iam_role.worker.arn
+  role_arn        = aws_iam_role.inference_worker.arn
 
   tags = {
-    Name = "${var.name_prefix}-worker"
+    Name = "${var.name_prefix}-inference-worker"
   }
 
   depends_on = [aws_eks_addon.pod_identity_agent]

@@ -14,7 +14,7 @@ output "route53_name_servers" {
 }
 
 output "ecr_repository_urls" {
-  description = "ECR 저장소 URL(키: backend, frontend, worker). 이미지 푸시, config 리포의 이미지 주소."
+  description = "ECR 저장소 URL(키: backend, frontend, inference-worker). 이미지 푸시, config 리포의 이미지 주소."
   value       = { for k, r in aws_ecr_repository.this : k => r.repository_url }
 }
 

@@ -57,7 +57,7 @@ scripts/            check-static.py(AWS 없이 정적 검사), check-plan.py(pla
 | 순서 | 묶음 | 수명 | 만드는 것 |
 |---|---|---|---|
 | 1 | `bootstrap` | **영구** | State 저장 S3 버킷(버전 관리, 암호화, 퍼블릭 차단, HTTPS 전용, S3 네이티브 잠금) |
-| 2 | `shared` | **영구** | GitHub OIDC Provider 와 역할 2개(dev: ECR 푸시, prod: ECR 읽기만), ECR 저장소(backend, frontend, worker), Route 53 Hosted Zone(위임받는 하위 도메인), Budget(월 $20, 50·80·100% 알림) |
+| 2 | `shared` | **영구** | GitHub OIDC Provider 와 역할 2개(dev: ECR 푸시, prod: ECR 읽기만), ECR 저장소(backend, frontend, inference-worker), Route 53 Hosted Zone(위임받는 하위 도메인), Budget(월 $20, 50·80·100% 알림) |
 | 3 | `envs/<환경>/network` | 환경 단위(비용 0) | VPC, 서브넷 6개, AZ 별 Private App 경로표, S3 Gateway Endpoint, 보안 그룹(ALB, 노드, RDS) |
 | 4 | `envs/<환경>/data` | 환경 단위 | RDS, S3(photos, models, ALB 로그), SQS FIFO 판정 큐와 DLQ, Secrets Manager(빈 컨테이너), ACM 인증서(환경 호스트) |
 | 5 | `envs/<환경>/cluster` | **쓸 때만 켠다**(비용 큼) | NAT Gateway, EKS, 노드 그룹, 관리형 Add-on, 클러스터 관리자 access entry, 워크로드 IAM 역할(Pod Identity) |

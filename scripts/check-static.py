@@ -5,7 +5,7 @@
 
 검사 항목
   1. 계정 식별값: 12자리 계정 ID, 계정 ID 가 든 ARN·ECR 주소, 실제 형식의 vpc-/subnet-/sg- ID(예시 값 123456789012, 000000000000 은 허용)
-  2. 구 계정 잔재: 구 도메인·구 RDS 호스트 조각, Phase 태그(`Phase = "1"`), inference 리소스·변수·역할(주석 제외)
+  2. 구 계정 잔재: 구 도메인·구 RDS 호스트 조각, Phase 태그(`Phase = "1"`), inference 리소스·변수·역할(주석 제외, 컴포넌트 이름 inference-worker, inference_worker 는 허용)
   3. 올리면 안 되는 파일: *.tfvars, backend.hcl, *.tfstate*, *.tfplan, plan JSON
   4. 환경 폴더 일관성(dev/prod 복사 실수 방지): 폴더 이름 = backend key 의 환경 = locals.env = name_prefix = default_tags 의 Environment,
      remote_state 의 key 는 자기 환경(<env>/…) 또는 shared 만 읽는다
@@ -78,7 +78,7 @@ def check_text(rel: str, text: str) -> None:
         code = comment_free(line)
         if re.search(r'\bPhase\s*=\s*"', code):
             fail(rel, n, 'Phase 태그가 남아 있다(Phase = "…")')
-        if rel.endswith((".tf",)) and re.search(r"inference", code, re.I):
+        if rel.endswith((".tf",)) and re.search(r"(?<!-)inference(?![-_]worker)", code, re.I):
             fail(rel, n, "inference(Phase 1 잔재)가 코드에 남아 있다")
 
 

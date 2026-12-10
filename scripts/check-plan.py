@@ -13,7 +13,7 @@
   network   VPC 대역(dev 10.10, prod 20), 서브넷 6개, AZ 마다 Private App 경로표
   data      RDS multi_az 가 prod 만 true, prod 삭제 보호 true, 큐 이름에 pg-<환경>
   cluster   NAT Gateway 개수(dev 1, prod AZ 수 2), AZ 마다 NAT 경로, EKS 관리자 access entry 존재, inference 리소스 없음
-  shared    월 예산 20 USD 와 알림 50/80/100, ECR 저장소 backend/frontend/worker, GitHub 역할 dev/prod, Hosted Zone 1개
+  shared    월 예산 20 USD 와 알림 50/80/100, ECR 저장소 backend/frontend/inference-worker, GitHub 역할 dev/prod, Hosted Zone 1개
 JSON 에는 계정 ID 와 ARN 이 있으므로 이 스크립트는 값을 출력하지 않고 개수와 이름 규칙만 보고한다.
 """
 from __future__ import annotations
@@ -114,8 +114,8 @@ def check(plan: dict, env: str, stack: str, allow_delete: bool = False) -> list[
             if thresholds != [50.0, 80.0, 100.0]:
                 problems.append(f"알림 임계값이 50/80/100 이 아니다: {thresholds}")
         repos = sorted(after(rc).get("name", "").split("/")[-1] for rc in resources(plan, "aws_ecr_repository"))
-        if repos != ["backend", "frontend", "worker"]:
-            problems.append(f"ECR 저장소가 backend/frontend/worker 가 아니다: {repos}")
+        if repos != ["backend", "frontend", "inference-worker"]:
+            problems.append(f"ECR 저장소가 backend/frontend/inference-worker 가 아니다: {repos}")
         roles = sorted(after(rc).get("name", "")[-4:].lstrip("-") for rc in resources(plan, "aws_iam_role"))
         if roles != ["dev", "prod"]:
             problems.append(f"GitHub 역할이 dev, prod 둘이 아니다: {roles}")
