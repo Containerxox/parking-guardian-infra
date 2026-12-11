@@ -25,8 +25,8 @@
 #   - **제외**: iam:CreateInstanceProfile 등 인스턴스 프로파일 관리 권한. 프로파일을 Terraform 이 만들어 EC2NodeClass 의 instanceProfile 로 지정한다
 #     (EC2NodeClass 는 role 과 instanceProfile 중 하나만 적는다). 컨트롤러가 IAM 을 만들 수 있는 권한을 갖지 않는다 = 최소 권한.
 #   - **제외**: ZonalShift(기본 꺼짐).
-#   - 구현 때 [미확인]: 인스턴스 프로파일 모드에서 컨트롤러가 iam:GetInstanceProfile 을 호출하는지는 공식 문서에서 확인하지 못했다.
-#     그래서 우리 프로파일 하나에 한해 GetInstanceProfile 만 허용했다. EC2NodeClass 가 Ready 가 되지 않고 AccessDenied 가 나오면 컨트롤러 로그의 거부된 동작을 보고 추가한다.
+#   - 공식 v1.15.4 CloudFormation 템플릿과 문장 단위로 대조했다(2026-12-11): 노드 수명주기 6문장·PassRole·EKS 조회·읽기 조회 3문장은 액션이 같고,
+#     iam:GetInstanceProfile 은 우리 프로파일 하나로 좁혔다. 그래도 EC2NodeClass 가 Ready 가 되지 않고 AccessDenied 가 나오면 컨트롤러 로그의 거부된 동작을 보고 추가한다.
 # 정책의 조건 키(aws:ResourceTag/kubernetes.io/cluster/<이름>=owned, karpenter.sh/nodepool 등)는 "Karpenter 가 만든 EC2 만 지우고 태그할 수 있게" 한다.
 #   즉 MNG 노드나 다른 EC2 를 종료할 수 없다.
 # ---------------------------------------------------------------------------
@@ -255,12 +255,23 @@ data "aws_iam_policy_document" "karpenter_controller" {
     }
   }
 
-  # 인스턴스 프로파일은 Terraform 이 만든다. 컨트롤러는 우리 프로파일 하나를 읽기만 한다([미확인] 필요 여부, 위 설명).
+  # 인스턴스 프로파일은 Terraform 이 만든다. 컨트롤러는 읽기만 한다. 공식 v1.15.4 템플릿(ResourceDiscoveryPolicy)과의 대조(2026-12-11):
+  #   iam:GetInstanceProfile  공식은 instance-profile/* 전체. 우리는 **우리 프로파일 하나**로 좁혔다(EC2NodeClass 가 가리키는 것은 이것뿐).
+  #   iam:ListInstanceProfiles 공식과 같다(리소스 지정이 불가능한 읽기 API, 변경 없음). 프로파일 모드에서도 가비지 컬렉션이 호출할 수 있어 둔다.
+  #   iam:PassRole            공식과 같은 조건(대상 서비스 ec2.amazonaws.com 만) + 노드 역할 하나로 좁힘.
+  #   공식에 있고 우리에 없는 iam: 은 프로파일 **변경** 5개(Create, Tag, AddRole, RemoveRole, Delete)뿐이다 — Terraform 이 프로파일을 관리하므로 일부러 뺐다.
   statement {
     sid       = "AllowReadingOwnInstanceProfile"
     effect    = "Allow"
     actions   = ["iam:GetInstanceProfile"]
     resources = [aws_iam_instance_profile.karpenter_node.arn]
+  }
+
+  statement {
+    sid       = "AllowUnscopedInstanceProfileListAction"
+    effect    = "Allow"
+    actions   = ["iam:ListInstanceProfiles"]
+    resources = ["*"]
   }
 
   # 클러스터 엔드포인트 탐색(settings.clusterEndpoint 를 따로 주지 않는다).
