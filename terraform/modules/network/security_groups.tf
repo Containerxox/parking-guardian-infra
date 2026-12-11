@@ -104,6 +104,9 @@ resource "aws_security_group" "node" {
 
   tags = {
     Name = "${var.name_prefix}-node"
+    # Karpenter 의 EC2NodeClass 가 이 태그로 SG 를 찾아 새 노드에 붙인다(R2). EKS 클러스터 SG 의 같은 태그는 cluster 모듈(iam_karpenter.tf)이 단다.
+    # 이 SG 를 붙여야 ALB 가 노드의 Pod(5000·8080)에 닿고, RDS SG 가 "이 SG 에서 온 5432" 를 허용한다.
+    "karpenter.sh/discovery" = var.name_prefix
   }
 }
 

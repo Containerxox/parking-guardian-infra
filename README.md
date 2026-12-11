@@ -315,6 +315,7 @@ python scripts\check-plan.py --env dev --stack cluster --plan plan.json
 
 1. `dns-record` 를 **가장 먼저** 지웁니다(ALB 가 사라지면 조회가 실패합니다).
 2. Config 레포의 Argo CD 앱을 지워 ALB 와 모니터링 볼륨이 사라진 것을 확인합니다. StatefulSet 이 만든 PVC 는 Argo CD 가 지우지 않으므로 수동 삭제가 필요합니다(EBS 볼륨이 남아 과금됩니다).
+   **Karpenter 가 있으면 순서가 더 있습니다**: Karpenter 가 만든 EC2 는 Terraform 이 모릅니다(State 에 없음). `karpenter-config` 앱(NodePool)을 먼저 지워 `kubectl get nodeclaims` 와 `aws ec2 describe-instances`(태그 `karpenter.sh/nodepool`)가 0 이 된 것을 확인한 **뒤에** `karpenter` 앱을 지웁니다. 순서를 바꾸면 EC2 가 고아로 남아 과금이 계속되고, `cluster`/`network` destroy 가 서브넷·보안 그룹이 사용 중이라 실패합니다. 상세: Config 레포 `platform/karpenter-config/README.md`.
 3. `platform`, `cluster` 순서로 `terraform destroy`.
 4. `data`, `network` 는 보통 유지합니다. RDS 는 쓰지 않을 때 `aws rds stop-db-instance` 로 정지합니다(7일 뒤 자동 재시작).
 5. 계정 전체를 정리할 때만 `shared`, `bootstrap` 을 마지막에 지웁니다.

@@ -39,3 +39,11 @@ output "node_role_arn" {
 output "backend_role_arn" {
   value = module.cluster.backend_role_arn
 }
+
+output "karpenter_instance_profile_name" {
+  value = module.cluster.karpenter_instance_profile_name
+}
+
+output "karpenter_controller_role_arn" {
+  value = module.cluster.karpenter_controller_role_arn
+}

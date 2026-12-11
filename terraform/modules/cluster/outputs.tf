@@ -51,3 +51,19 @@ output "backend_role_arn" {
   description = "backend Pod Identity 역할 ARN. 참고용(config 리포에는 넣지 않는다. 연결은 이름으로 된다)."
   value       = aws_iam_role.backend.arn
 }
+
+# --- karpenter ---
+output "karpenter_node_role_name" {
+  description = "Karpenter 가 만든 노드가 쓰는 IAM 역할 이름. EC2NodeClass(Config 리포 platform/karpenter-config)의 instanceProfile 과 이름이 같다."
+  value       = aws_iam_role.karpenter_node.name
+}
+
+output "karpenter_instance_profile_name" {
+  description = "EC2NodeClass spec.instanceProfile 에 적을 인스턴스 프로파일 이름(= 노드 역할 이름)."
+  value       = aws_iam_instance_profile.karpenter_node.name
+}
+
+output "karpenter_controller_role_arn" {
+  description = "Karpenter 컨트롤러의 Pod Identity 역할 ARN(확인용. Pod Identity 연결은 이 스택이 만든다)."
+  value       = aws_iam_role.karpenter_controller.arn
+}

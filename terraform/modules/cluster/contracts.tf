@@ -7,10 +7,12 @@
 # Pod Identity 연결 = (클러스터, 네임스페이스, ServiceAccount 이름) ↔ IAM 역할.
 # ---------------------------------------------------------------------------
 locals {
-  app_namespace           = "parking-guardian" # 앱 네임스페이스(Config: namespace.yaml)
-  backend_service_account = "backend"          # API (Config: serviceaccount-backend.yaml)
-  worker_service_account  = "inference-worker" # 판정 Worker
-  relay_service_account   = "relay"            # Outbox Relay
-  keda_namespace          = "keda"             # KEDA 설치 네임스페이스
-  keda_service_account    = "keda-operator"    # KEDA operator
+  app_namespace             = "parking-guardian" # 앱 네임스페이스(Config: namespace.yaml)
+  backend_service_account   = "backend"          # API (Config: serviceaccount-backend.yaml)
+  worker_service_account    = "inference-worker" # 판정 Worker
+  relay_service_account     = "relay"            # Outbox Relay
+  keda_namespace            = "keda"             # KEDA 설치 네임스페이스
+  keda_service_account      = "keda-operator"    # KEDA operator
+  karpenter_namespace       = "karpenter"        # Karpenter 설치 네임스페이스(Config: argocd/envs/<환경>/apps/karpenter.yaml)
+  karpenter_service_account = "karpenter"        # Karpenter 컨트롤러(차트 값 serviceAccount.name 으로 고정)
 }
