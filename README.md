@@ -292,10 +292,10 @@ python scripts\check-static.py                            # 계정 값·default 
 python scripts\check-plan.py --self-test                  # plan 검사 스크립트 자체 시험
 ```
 
-AWS 계정으로(읽기 전용 plan):
+AWS 계정으로(plan 은 리소스를 바꾸지 않지만 **State 잠금은 유지**한다 — 다른 apply 가 진행 중일 때 어긋난 State 로 plan 하지 않게 `-lock=false` 를 쓰지 않는다):
 
 ```powershell
-terraform plan -input=false -lock=false -out=tfplan
+terraform plan -input=false -out=tfplan
 terraform show -json tfplan > plan.json                   # plan.json 에는 계정 ID 가 있다: Git 제외(.gitignore)
 python scripts\check-plan.py --env dev --stack cluster --plan plan.json
 ```

@@ -2,7 +2,7 @@
 """terraform plan 결과(JSON)가 "의도한 모양"인지 확인한다. apply 는 하지 않는다. 환경(dev/prod)별 차이를 코드로 검사한다.
 
     cd terraform/envs/dev/cluster
-    terraform plan -input=false -lock=false -out=tfplan
+    terraform plan -input=false -out=tfplan                      # State 잠금을 유지한다(-lock=false 를 쓰지 않는다)
     terraform show -json tfplan > ../../../../plan.json          # plan.json 에는 계정 ID 가 있다: 커밋하지 않는다(.gitignore)
     python scripts/check-plan.py --env dev --stack cluster --plan plan.json
     python scripts/check-plan.py --self-test                     # AWS 없이 이 스크립트 자체를 시험(가짜 plan 으로)
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import re
 import sys
 
 NAT_COUNT = {"dev": 1, "prod": 2}
@@ -103,8 +104,10 @@ def check(plan: dict, env: str, stack: str, allow_delete: bool = False) -> list[
         if not list(resources(plan, "aws_eks_access_entry")):
             problems.append("EKS 관리자 access entry 가 없다(아무도 클러스터에 접속하지 못한다)")
         for rc in plan.get("resource_changes", []):
-            if "inference" in rc["address"]:
-                problems.append(f"inference 리소스가 남아 있다: {rc['address']}")
+            # Phase 1 의 inference(추론 서비스) 리소스만 잔재다. 현행 Phase 2 컴포넌트 inference-worker(inference_worker)는 정상이다
+            # (컴포넌트 이름 변경 2218190 이후). 뒤에 -worker/_worker 가 붙으면 제외한다.
+            if re.search(r"inference(?![-_]worker)", rc["address"]):
+                problems.append(f"Phase 1 inference 리소스가 남아 있다: {rc['address']}")
     elif stack == "shared":
         for rc in resources(plan, "aws_budgets_budget"):
             a = after(rc)
@@ -141,6 +144,14 @@ def self_test() -> int:
     bad = json.loads(json.dumps(good_dev))
     bad["resource_changes"].append(_fake("aws_iam_role", "aws_iam_role.inference", {}))
     assert any("inference" in p for p in check(bad, "dev", "cluster"))
+    # 현행 Phase 2 inference-worker 리소스는 잔재가 아니다(오탐 방지). Phase 1 이름(inference, inference_role 등)은 계속 잡는다.
+    ok_worker = json.loads(json.dumps(good_dev))
+    for address in ("aws_iam_role.inference_worker", 'aws_eks_pod_identity_association.inference_worker', "aws_iam_role_policy.inference_worker"):
+        ok_worker["resource_changes"].append(_fake(address.split(".")[0], "module.cluster." + address, {}))
+    assert check(ok_worker, "dev", "cluster") == [], check(ok_worker, "dev", "cluster")
+    legacy = json.loads(json.dumps(good_dev))
+    legacy["resource_changes"].append(_fake("aws_iam_role", "module.cluster.aws_iam_role.inference_role", {}))
+    assert any("Phase 1" in p for p in check(legacy, "dev", "cluster"))
     deleting = {"resource_changes": [_fake("aws_vpc", "aws_vpc.this", {"cidr_block": "10.99.0.0/16"}, ("delete", "create"))]}
     assert any("삭제" in p for p in check(deleting, "dev", "network"))
     assert check(deleting, "dev", "network", allow_delete=True)  # VPC 대역은 맞지만 서브넷 개수 등은 틀림
