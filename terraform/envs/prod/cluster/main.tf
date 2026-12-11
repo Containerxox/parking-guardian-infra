@@ -62,6 +62,7 @@ module "cluster" {
   photos_bucket_arn           = data.terraform_remote_state.data.outputs.photos_bucket_arn
   models_bucket_arn           = data.terraform_remote_state.data.outputs.models_bucket_arn
   judgement_queue_arn         = data.terraform_remote_state.data.outputs.judgement_queue_arn
+  loki_bucket_arn             = data.terraform_remote_state.data.outputs.loki_bucket_arn
   judgement_dlq_arn           = data.terraform_remote_state.data.outputs.judgement_dlq_arn
   eks_service_ipv4_cidr       = var.eks_service_ipv4_cidr
   node_ami_type               = var.node_ami_type

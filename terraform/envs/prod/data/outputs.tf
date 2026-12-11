@@ -71,3 +71,11 @@ output "alb_logs_bucket_name" {
 output "alb_name" {
   value = module.data.alb_name
 }
+
+output "loki_bucket_name" {
+  value = module.data.loki_bucket_name
+}
+
+output "loki_bucket_arn" {
+  value = module.data.loki_bucket_arn
+}

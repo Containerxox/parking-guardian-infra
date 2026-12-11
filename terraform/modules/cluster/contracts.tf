@@ -13,6 +13,8 @@ locals {
   relay_service_account     = "relay"            # Outbox Relay
   keda_namespace            = "keda"             # KEDA 설치 네임스페이스
   keda_service_account      = "keda-operator"    # KEDA operator
+  loki_namespace            = "monitoring"       # Loki 설치 네임스페이스(Config: argocd/envs/<환경>/apps/loki.yaml)
+  loki_service_account      = "loki"             # Loki(차트 값 serviceAccount.name 으로 고정)
   karpenter_namespace       = "karpenter"        # Karpenter 설치 네임스페이스(Config: argocd/envs/<환경>/apps/karpenter.yaml)
   karpenter_service_account = "karpenter"        # Karpenter 컨트롤러(차트 값 serviceAccount.name 으로 고정)
 }

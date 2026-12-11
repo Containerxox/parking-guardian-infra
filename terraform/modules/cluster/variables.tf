@@ -196,3 +196,12 @@ variable "node_max_unavailable" {
     error_message = "node_max_unavailable 은 1 이상."
   }
 }
+
+# ---------------------------------------------------------------------------
+# Loki 로그 버킷 (R4): data 모듈의 버킷 ARN. Loki 역할이 이 버킷 하나에만 접근한다.
+#   terraform -chdir=../data output -raw loki_bucket_arn
+# ---------------------------------------------------------------------------
+variable "loki_bucket_arn" {
+  description = "data 출력 loki_bucket_arn. Loki Pod Identity 역할의 S3 권한 대상(이 버킷 하나)."
+  type        = string
+}
