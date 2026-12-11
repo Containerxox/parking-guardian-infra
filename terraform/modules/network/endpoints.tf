@@ -9,7 +9,7 @@
 # S3 Gateway Endpoint 를 두는 이유:
 #   Private App Subnet 의 노드가 쓰는 S3 트래픽이 크다.
 #     - ECR 이미지 레이어 (Backend 2.89 GB. ECR 레이어 본체는 S3 에 있다)
-#     - 모델 파일 (default.pt, last.pt 412 MB, initContainer 가 Pod 시작마다 받음)
+#     - 모델 파일 (ONNX default.onnx, last.onnx 약 256 MB, initContainer 가 Pod 시작마다 받음)
 #     - 위반 사진 업로드
 #   이것이 NAT 를 거치면 NAT 데이터 요금($0.059/GB)이 붙고 느리다. Endpoint 로 가면 무료이고 AWS 망 안이다.
 #

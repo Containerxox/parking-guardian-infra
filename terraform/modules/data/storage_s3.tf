@@ -2,7 +2,8 @@
 # S3 버킷 2개 (architecture.md 4.6, 4.7)
 #   photos  위반 사진. Backend 의 S3ImageStorage 가 violations/<company>/<lot>/<날짜>/... 키로 put/get/head.
 #           읽기는 Backend 경유라 버킷은 완전 비공개. Lifecycle 없음(EXPIRED 처리와 함께 뒤에).
-#   models  YOLO 모델. v1/default.pt(42 MB), v1/last.pt(370 MB). initContainer 가 Pod 시작마다 v1/ 을 sync.
+#   models  YOLO 모델. 운영(R6-4~): v1-onnx/default.onnx(80 MB), v1-onnx/last.onnx(176 MB) 를 initContainer 가 Pod 시작마다 sync.
+#           PyTorch 시절의 v1/default.pt(42 MB), v1/last.pt(370 MB)는 더 이상 쓰지 않는다(새 CI 배포 검증 뒤 로컬 백업을 확인하고 삭제).
 #           객체는 Terraform 이 올리지 않는다(Git 에 없음). apply 뒤 `aws s3 sync` 1회(README).
 #
 # 두 버킷의 보안 설정은 bootstrap 의 State 버킷과 같다: 소유권 강제(ACL 끔), 퍼블릭 차단, SSE-S3, HTTPS 전용.

@@ -272,7 +272,7 @@ terraform plan ; terraform apply
 # data, cluster, platform, dns-record 도 같은 방식. State 버킷 이름과 앞 단계 출력은 자동으로 읽는다(terraform.tfvars 에 적지 않는다).
 ```
 
-- `data` 후: Secrets Manager 비밀 값 주입(CLI, 값을 출력하지 않는다), 모델 업로드(`models` 버킷의 `v1/` 아래에 `.pt`, ONNX 는 `v1/onnx/`). 모델 파일과 해시는 App 저장소 `benchmarks/onnx/manifest.json` 과 대조한다.
+- `data` 후: Secrets Manager 비밀 값 주입(CLI, 값을 출력하지 않는다), 모델 업로드(`models` 버킷의 `v1-onnx/` 아래에 ONNX 모델 `default.onnx`, `last.onnx`. R6-4 부터 PyTorch `.pt`(`v1/`)는 쓰지 않는다). 모델 파일과 해시는 App 저장소 `benchmarks/onnx/manifest.json` 과 대조한다.
 - `cluster` 전: 지금 Terraform 을 실행하는 IAM 사용자가 관리자 목록에 들어가는지 확인합니다(기본은 자동 선택. 루트 계정으로 실행하지 않았는지 확인). 비면 아무도 접속하지 못합니다.
 - `platform` 후: Config 레포 적용(Argo CD)으로 ALB 가 만들어지면 `dns-record`.
 

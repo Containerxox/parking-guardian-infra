@@ -38,8 +38,9 @@ variable "budget_alert_emails" {
 variable "ecr_repositories" {
   description = <<-EOT
     만들 ECR 저장소 이름 목록. 이 목록에 더하면 저장소, 수명 주기 정책, 출력, CI 역할 권한이 같이 따라온다.
-    backend / frontend / inference-worker 는 현재 CI 가 만드는 이미지다. ONNX 전용 Worker 이미지(inference-worker-onnx)는 R6 의 PyTorch·ONNX 비교용이라
-    R6-0 에서 이 목록에 추가한다(실제 값은 terraform.tfvars). 비교 뒤 채택하지 않으면 저장소를 비우고 목록에서 뺀다.
+    최종 목록은 backend / frontend / inference-worker 셋이다(CI 가 만드는 이미지. inference-worker 는 R6-4 부터 ONNX Worker).
+    R6 비교용이던 inference-worker-onnx 는 R6-4 에서 채택하지 않기로 했으므로 목록에서 뺀다(실제 값은 terraform.tfvars).
+    삭제 순서: 새 CI 로 inference-worker 의 ONNX 이미지 배포를 검증 → inference-worker-onnx 저장소를 비운다 → tfvars 에서 이름을 뺀다 → plan(destroy 1) 확인 → apply.
   EOT
   type        = list(string)
 }

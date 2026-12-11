@@ -5,7 +5,7 @@
 #
 #   api     (기존 backend)  SQS SendMessage(본 큐) / S3 inbox/* Put·Get / violations/* Put·Get / 버킷 ListBucket
 #   worker                  SQS Receive·Delete·ChangeVisibility(본 큐) / S3 inbox/* Get, violations/* Put·Get
-#                           + 모델 버킷 v*/ List·Get (Worker 가 모델을 직접 돌리므로 필요. PyTorch .pt 와 ONNX .onnx 모두 이 범위)
+#                           + 모델 버킷 v*/ List·Get (Worker 가 모델을 직접 돌리므로 필요. 운영은 v1-onnx/ 의 ONNX 모델. 예전 PyTorch v1/ 도 이 범위)
 #   relay                   SQS SendMessage(본 큐), Receive·Delete·ChangeVisibility(DLQ), GetQueueAttributes(본 큐·DLQ, 관측성)
 #                           + S3 inbox/* Get, violations/* Put·Get (끊긴 부수 효과 = 증거 사진 복사를 마무리한다)
 #
