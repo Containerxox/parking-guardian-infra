@@ -57,4 +57,5 @@ module "data" {
   db_maintenance_window                    = var.db_maintenance_window
   judgement_dlq_visibility_timeout_seconds = var.judgement_dlq_visibility_timeout_seconds
   alb_logs_retention_days                  = var.alb_logs_retention_days
+  loki_chunk_expire_days                   = var.loki_chunk_expire_days
 }

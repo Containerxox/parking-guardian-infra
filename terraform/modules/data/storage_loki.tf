@@ -5,10 +5,9 @@
 # 보안: 퍼블릭 접근 차단 4종, SSE-S3, 소유권 BucketOwnerEnforced, TLS 전용 정책, 버전 관리 끔, force_destroy=false.
 #   버전 관리를 켜면 Loki 가 지워도(보존 만료) 이전 버전이 남아 비용이 줄지 않는다. 그래서 끈다(기본값 = 리소스를 만들지 않음).
 #
-# 일부러 하지 않는 것: Lifecycle 규칙. 삭제 주체는 Loki compactor(보존 기간)이고, S3 Lifecycle 은 그 보조(비용 상한)인데
-#   규칙은 prefix 단위여야 한다(버킷 전체 만료 금지: 인덱스·삭제 요청 데이터가 같이 지워진다). 청크의 실제 prefix(테넌트 ID `pg/` 예상)는
-#   Loki 가 한 번 써 본 뒤 `aws s3 ls`(읽기 전용)로 확인해야 하므로, 확인 후 별도 승인으로 이 파일에 추가한다
-#   (계획값: Dev 30일, Prod 120일. Loki 보존 14일/90일 + 삭제 지연 2시간보다 길어야 한다).
+# Lifecycle: 삭제 주체는 Loki compactor(보존 기간)이고, S3 Lifecycle 은 그 보조(비용 상한)다.
+#   규칙은 청크 prefix `pg/`(테넌트 ID, 2026-12-11 dev 에서 `aws s3 ls` 로 확인)에만 건다. 버킷 전체 만료 금지:
+#   `index/`(인덱스·삭제 요청 데이터)가 같이 지워진다. 보관 등급 전환(IA·Glacier)은 쓰지 않는다. 일수는 환경 변수(dev 30, prod 120).
 #
 # 접근 권한(IAM)은 cluster 모듈의 iam_loki.tf 가 가진다(역할 → 이 버킷 하나로 한정).
 # ---------------------------------------------------------------------------
@@ -93,4 +92,25 @@ output "loki_bucket_name" {
 output "loki_bucket_arn" {
   description = "Loki 버킷 ARN. cluster 스택의 Loki Pod Identity 역할이 이 버킷 하나만 접근하도록 쓴다."
   value       = aws_s3_bucket.loki.arn
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "loki" {
+  bucket = aws_s3_bucket.loki.id
+
+  rule {
+    id     = "expire-loki-chunks"
+    status = "Enabled"
+
+    filter {
+      prefix = "pg/"
+    }
+
+    expiration {
+      days = var.loki_chunk_expire_days
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
 }

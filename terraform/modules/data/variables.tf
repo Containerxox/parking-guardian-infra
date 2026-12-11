@@ -198,3 +198,12 @@ variable "alb_logs_retention_days" {
     error_message = "alb_logs_retention_days 는 1 이상."
   }
 }
+variable "loki_chunk_expire_days" {
+  description = "Loki 청크 객체(pg/ prefix)의 S3 Lifecycle 만료 일수. Loki compactor 보존 기간 + 삭제 지연(2시간)보다 길어야 하는 비용 상한 안전망이다."
+  type        = number
+
+  validation {
+    condition     = var.loki_chunk_expire_days >= 8
+    error_message = "loki_chunk_expire_days 는 Loki 보존 기간(dev 7일)보다 길어야 한다(8 이상)."
+  }
+}

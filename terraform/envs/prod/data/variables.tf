@@ -99,3 +99,9 @@ variable "alb_logs_retention_days" {
   description = "ALB 접근 로그 보관 일수. 지나면 자동 삭제해 저장 비용이 쌓이지 않게 한다."
   type        = number
 }
+
+variable "loki_chunk_expire_days" {
+  description = "Loki 청크(pg/ prefix) S3 Lifecycle 만료 일수(Loki 보존 30일/90일보다 김). index/ 는 제외한다."
+  type        = number
+  default     = 120
+}
